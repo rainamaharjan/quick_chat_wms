@@ -232,8 +232,9 @@ class QuickChatWms {
   static Future<void> logout() async {
     debugPrint("Quick chat ---------- logout");
 
-    // Deregister push for the user who just logged out.
-    await NotificationHandlerService.updateFirebaseToken('', '', '', '');
+    // Deregister push for the user who just logged out — before the stored
+    // client id is deleted below, since the request needs it.
+    await _deregisterFirebaseToken();
     _userToken = '';
     _userMobile = '';
 
@@ -260,9 +261,22 @@ class QuickChatWms {
     await _prefsService.updatePreferences(
       data: (currentData) => AppPreferences(),
     );
-    await NotificationHandlerService.updateFirebaseToken('', '', '', '');
+    await _deregisterFirebaseToken();
     _userToken = '';
     _userMobile = '';
     debugPrint("Quick chat ----------reset user");
+  }
+
+  /// Deregisters this device's push token with `store-firebase-token`.
+  ///
+  /// The server requires `client_unique_id` and answers "client unique id is
+  /// required" without it, so the stored id is sent. With no stored id there is
+  /// no registration to remove (registering needs one too, and a logout that
+  /// already ran deleted it); [NotificationHandlerService.updateFirebaseToken]
+  /// then does not call the API at all.
+  static Future<void> _deregisterFirebaseToken() async {
+    final String uniqueId =
+        await SecureStorageService().read(key: 'qc_client_unique_id') ?? '';
+    await NotificationHandlerService.updateFirebaseToken('', '', '', uniqueId);
   }
 }

@@ -127,6 +127,16 @@ class NotificationHandlerService {
     String uniqueId, {
     bool skipIfRegistered = false,
   }) async {
+    // The server rejects a request without one ("client unique id is
+    // required"), so never send it.
+    if (uniqueId.isEmpty) {
+      if (kDebugMode) {
+        debugPrint(
+          'QUICKCHAT_STORE_FCM_TOKEN skipped: no client_unique_id',
+        );
+      }
+      return;
+    }
     final bool isDeregistration = username.isEmpty && fcmToken.isEmpty;
     final String signature = jsonEncode(
       [username, email, fcmToken, uniqueId, QuickChatWms.userMobile],
